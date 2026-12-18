@@ -36,6 +36,7 @@ export default function DiaryDrawer({
 
   return (
     <aside className="diary-drawer">
+      <div className="drawer-sheet-handle" aria-hidden="true" />
       <div className="drawer-header">
         <div className="drawer-badge-row">
           <span

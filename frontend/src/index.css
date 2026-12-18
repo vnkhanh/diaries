@@ -32,7 +32,9 @@ body,
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Canvas Stage */
@@ -46,6 +48,9 @@ body,
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .galaxy-canvas:active {
@@ -1042,32 +1047,294 @@ body,
   cursor: pointer;
 }
 
+.mobile-filter-toggle {
+  display: none;
+  position: relative;
+}
+
+.filter-active-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+.drawer-sheet-handle {
+  display: none;
+}
+
 @media (max-width: 1080px) {
   .top-hud {
     flex-wrap: wrap;
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+  }
+  .mobile-filter-toggle {
+    display: inline-flex;
   }
   .hud-filters {
+    display: none;
     order: 3;
     flex-basis: 100%;
+    flex-wrap: wrap;
     justify-content: flex-start;
+    padding-top: 6px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .hud-filters.is-mobile-open {
+    display: flex;
   }
   .canvas-hint {
     display: none;
   }
 }
 
-@media (max-width: 680px) {
-  .form-row.two-cols,
-  .form-row.three-cols,
-  .mood-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 768px) {
+  .top-hud {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 14px;
   }
+
+  .brand-title h1 {
+    font-size: 17px;
+  }
+
+  .brand-sub {
+    font-size: 10px;
+  }
+
+  .brand-logo-wrap {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hud-icon-btn,
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .btn-create-nebula {
+    padding: 8px 11px;
+    font-size: 12.5px;
+    height: 36px;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+
+  .search-box input,
+  .field-label input[type='text'],
+  .field-label input[type='number'],
+  .field-label input[type='datetime-local'],
+  .field-label select,
+  .field-label textarea,
+  .real-password-input {
+    font-size: 16px;
+  }
+
+  .mood-filter-strip {
+    width: 100%;
+  }
+
+  .api-alert-banner {
+    top: max(68px, calc(env(safe-area-inset-top) + 60px));
+    left: 8px;
+    right: 8px;
+    transform: none;
+    max-width: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  /* Left List Panel becomes full-width floating card under HUD */
+  .diary-list-panel {
+    top: max(68px, calc(env(safe-area-inset-top) + 60px));
+    left: 8px;
+    right: 8px;
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 64px));
+    width: auto;
+    z-index: 28;
+  }
+
+  /* Right Diary Drawer becomes a smooth mobile bottom sheet */
+  .diary-drawer {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 76dvh;
+    z-index: 35;
+    border-radius: 22px;
+    animation: sheetSlideUp 0.24s ease-out both;
+  }
+
+  .drawer-sheet-handle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.42);
+    margin: 8px auto 0;
+    flex-shrink: 0;
+  }
+
+  .drawer-header {
+    padding: 10px 14px;
+  }
+
+  .drawer-orb-banner {
+    padding: 12px 16px 10px;
+  }
+
+  .drawer-title-wrap h1 {
+    font-size: 22px;
+  }
+
+  .drawer-content-scroll {
+    padding: 4px 16px 16px;
+  }
+
+  .drawer-footer {
+    padding: 10px 14px;
+  }
+
+  /* Empty Galaxy Card above bottom controls */
+  .empty-galaxy-card {
+    bottom: max(72px, calc(env(safe-area-inset-bottom) + 68px));
+    width: calc(100vw - 24px);
+    padding: 18px 16px;
+  }
+
+  .empty-galaxy-card h2 {
+    font-size: 22px;
+  }
+
+  /* Bottom Controls bar with safe-area padding */
   .bottom-controls {
-    right: 16px;
+    left: 8px;
+    right: 8px;
+    bottom: max(10px, env(safe-area-inset-bottom));
     justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 14px;
   }
+
+  .ctrl-btn {
+    padding: 8px 10px;
+  }
+
   .ctrl-btn span {
     display: none;
+  }
+
+  .cosmic-toast {
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 62px));
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+    font-size: 12.5px;
+    padding: 8px 14px;
+  }
+
+  /* Modal full-width comfortable sheet */
+  .modal-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .cosmic-modal {
+    width: 100%;
+    max-height: 90dvh;
+    padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+    border-radius: 20px;
+  }
+
+  .modal-title-group h2 {
+    font-size: 21px;
+  }
+
+  .form-row.two-cols,
+  .form-row.three-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .mood-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal-footer .btn-cosmic,
+  .modal-footer .btn-ghost {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Cosmic Gate mobile spacing */
+  .gate-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 24px 18px 22px;
+    border-radius: 22px;
+  }
+
+  .gate-emblem {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+  }
+
+  .gate-greeting {
+    font-size: 21px;
+    margin-bottom: 18px;
+  }
+
+  .gate-skip-btn {
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 460px) {
+  .btn-create-label {
+    display: none;
+  }
+  .btn-create-nebula {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .brand-sub {
+    max-width: 138px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -1102,9 +1369,11 @@ body,
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   display: grid;
   place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   background: #02040a;
 }
 
@@ -1114,6 +1383,7 @@ body,
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
 
 .gate-card {

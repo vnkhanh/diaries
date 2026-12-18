@@ -10,6 +10,7 @@ import {
   Play,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
@@ -40,6 +41,7 @@ export default function App() {
   const [editingDiary, setEditingDiary] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Filters
   const [moodFilter, setMoodFilter] = useState('all');
@@ -239,7 +241,10 @@ export default function App() {
           <button
             type="button"
             className={`hud-icon-btn ${listOpen ? 'is-active' : ''}`}
-            onClick={() => setListOpen((v) => !v)}
+            onClick={() => {
+              setListOpen((v) => !v);
+              setMobileFiltersOpen(false);
+            }}
             title="Danh sách các tinh hà nhật ký"
           >
             <List size={18} />
@@ -260,7 +265,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="hud-filters">
+        <div className={`hud-filters ${mobileFiltersOpen ? 'is-mobile-open' : ''}`}>
           <div className="search-box">
             <Search size={15} />
             <input
@@ -305,6 +310,19 @@ export default function App() {
         <div className="hud-right-actions">
           <button
             type="button"
+            className={`hud-icon-btn mobile-filter-toggle ${mobileFiltersOpen || hasActiveFilter ? 'is-active' : ''}`}
+            onClick={() => {
+              setMobileFiltersOpen((v) => !v);
+              setListOpen(false);
+            }}
+            title="Tìm kiếm & lọc tâm trạng"
+            aria-label="Tìm kiếm và lọc tâm trạng"
+          >
+            <SlidersHorizontal size={16} />
+            {hasActiveFilter && <span className="filter-active-dot" />}
+          </button>
+          <button
+            type="button"
             className="btn-create-nebula"
             onClick={() => {
               setEditingDiary(null);
@@ -312,7 +330,7 @@ export default function App() {
             }}
           >
             <Plus size={17} />
-            <span>Viết Nhật Ký</span>
+            <span className="btn-create-label">Viết Nhật Ký</span>
           </button>
           <button
             type="button"
@@ -378,6 +396,9 @@ export default function App() {
         onSelectDiary={(diary) => {
           setSelectedDiary(diary);
           setFollowSelected(true);
+          if (window.innerWidth <= 768) {
+            setListOpen(false);
+          }
         }}
         onClose={() => setListOpen(false)}
       />

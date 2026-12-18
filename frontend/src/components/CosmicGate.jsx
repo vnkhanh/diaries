@@ -197,7 +197,9 @@ export default function CosmicGate({ onUnlocked }) {
   const emitTypingSparkle = (charCount) => {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const boxCenterX = width / 2 + Math.min(140, (charCount - 4) * 12);
+    const maxOffset = Math.min(140, width * 0.34);
+    const rawX = width / 2 + Math.min(maxOffset, (charCount - 4) * 12);
+    const boxCenterX = Math.max(36, Math.min(width - 36, rawX));
     const boxCenterY = height / 2 + 12;
 
     const sparks = Array.from({ length: 8 }, (_, idx) => {

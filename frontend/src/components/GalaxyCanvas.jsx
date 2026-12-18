@@ -13,6 +13,13 @@ import {
   hexToRgba,
 } from '../utils/nebulaRenderer';
 
+function getDefaultZoom() {
+  if (typeof window === 'undefined') return 0.92;
+  if (window.innerWidth < 480) return 0.52;
+  if (window.innerWidth < 768) return 0.65;
+  return 0.92;
+}
+
 export default function GalaxyCanvas({
   diaries,
   selectedId,
@@ -33,19 +40,23 @@ export default function GalaxyCanvas({
   const launchAnimsRef = useRef(new Map());
   const dissolveAnimsRef = useRef([]);
 
+  const initialZoom = getDefaultZoom();
+
   // Camera state stored in ref for 60fps fluid animation
   const cameraRef = useRef({
     x: 0,
     y: 0,
-    zoom: 0.92,
+    zoom: initialZoom,
     targetX: 0,
     targetY: 0,
-    targetZoom: 0.92,
+    targetZoom: initialZoom,
   });
 
   const simTimeRef = useRef(0);
   const lastFrameRef = useRef(performance.now());
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, camX: 0, camY: 0 });
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef({ active: false, startDist: 0, startZoom: initialZoom });
   const hoveredIdRef = useRef(null);
   const diaryPositionsRef = useRef([]);
 
@@ -53,9 +64,10 @@ export default function GalaxyCanvas({
 
   // Sync camera reset
   useEffect(() => {
+    const z = getDefaultZoom();
     cameraRef.current.targetX = 0;
     cameraRef.current.targetY = 0;
-    cameraRef.current.targetZoom = 0.92;
+    cameraRef.current.targetZoom = z;
   }, [resetSignal]);
 
   // Register satellite/nebula launch animations
@@ -457,8 +469,8 @@ export default function GalaxyCanvas({
     };
   }, [diaries, selectedId, isPlaying, speedMultiplier, showOrbits, showLabels, followSelected]);
 
-  // Hit-test helper
-  const findDiaryAt = (clientX, clientY) => {
+  // Hit-test helper (generous tap radius on touch devices)
+  const findDiaryAt = (clientX, clientY, isTouch = false) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
@@ -471,7 +483,8 @@ export default function GalaxyCanvas({
       const dx = x - hit.sx;
       const dy = y - hit.sy;
       const dist = Math.hypot(dx, dy);
-      if (dist <= hit.hitRadius && dist < minDist) {
+      const effectiveRadius = isTouch ? Math.max(34, hit.hitRadius * 1.35) : hit.hitRadius;
+      if (dist <= effectiveRadius && dist < minDist) {
         minDist = dist;
         closest = hit;
       }
@@ -480,21 +493,62 @@ export default function GalaxyCanvas({
   };
 
   const handlePointerDown = (e) => {
-    dragRef.current = {
-      active: true,
-      moved: false,
-      startX: e.clientX,
-      startY: e.clientY,
-      camX: cameraRef.current.targetX,
-      camY: cameraRef.current.targetY,
-    };
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (e.currentTarget.setPointerCapture) {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unsupported
+      }
+    }
+
+    if (pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchRef.current = {
+        active: true,
+        startDist: Math.max(10, dist),
+        startZoom: cameraRef.current.targetZoom,
+      };
+      dragRef.current.active = false;
+      dragRef.current.moved = true;
+      setTooltip(null);
+      return;
+    }
+
+    if (pointersRef.current.size === 1) {
+      pinchRef.current.active = false;
+      dragRef.current = {
+        active: true,
+        moved: false,
+        startX: e.clientX,
+        startY: e.clientY,
+        camX: cameraRef.current.targetX,
+        camY: cameraRef.current.targetY,
+      };
+    }
   };
 
   const handlePointerMove = (e) => {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Two-finger pinch-to-zoom
+    if (pinchRef.current.active && pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const scale = dist / pinchRef.current.startDist;
+      const nextZoom = Math.min(2.6, Math.max(0.32, pinchRef.current.startZoom * scale));
+      cameraRef.current.targetZoom = nextZoom;
+      return;
+    }
+
     if (dragRef.current.active) {
       const dx = e.clientX - dragRef.current.startX;
       const dy = e.clientY - dragRef.current.startY;
-      if (Math.hypot(dx, dy) > 4) {
+      const moveThreshold = e.pointerType === 'touch' ? 8 : 4;
+      if (Math.hypot(dx, dy) > moveThreshold) {
         dragRef.current.moved = true;
       }
       if (dragRef.current.moved) {
@@ -504,39 +558,61 @@ export default function GalaxyCanvas({
       }
     }
 
-    const hit = findDiaryAt(e.clientX, e.clientY);
-    hoveredIdRef.current = hit ? hit.diary.id : null;
-    if (hit && !dragRef.current.moved) {
-      setTooltip({
-        diary: hit.diary,
-        x: e.clientX,
-        y: e.clientY,
-      });
-    } else {
-      setTooltip(null);
+    // Only show hover tooltip for mouse/pen pointers; touch taps open the drawer directly
+    if (e.pointerType !== 'touch') {
+      const hit = findDiaryAt(e.clientX, e.clientY, false);
+      hoveredIdRef.current = hit ? hit.diary.id : null;
+      if (hit && !dragRef.current.moved) {
+        setTooltip({
+          diary: hit.diary,
+          x: e.clientX,
+          y: e.clientY,
+        });
+      } else {
+        setTooltip(null);
+      }
     }
   };
 
   const handlePointerUp = (e) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchRef.current.active = false;
+    }
+
     const wasMoved = dragRef.current.moved;
+    const wasPinching = pointersRef.current.size > 0;
     dragRef.current.active = false;
-    if (!wasMoved) {
-      const hit = findDiaryAt(e.clientX, e.clientY);
+
+    if (!wasMoved && !wasPinching) {
+      const isTouch = e.pointerType === 'touch';
+      const hit = findDiaryAt(e.clientX, e.clientY, isTouch);
       if (hit) {
         cameraRef.current.targetX = hit.wx;
         cameraRef.current.targetY = hit.wy;
-        if (cameraRef.current.targetZoom < 1.08) {
-          cameraRef.current.targetZoom = 1.15;
+        const focusZoom = isTouch ? 0.95 : 1.15;
+        if (cameraRef.current.targetZoom < focusZoom) {
+          cameraRef.current.targetZoom = focusZoom;
         }
         onSelectDiary(hit.diary);
       }
     }
   };
 
+  const handlePointerCancel = (e) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchRef.current.active = false;
+    }
+    dragRef.current.active = false;
+    hoveredIdRef.current = null;
+    setTooltip(null);
+  };
+
   const handleWheel = (e) => {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const nextZoom = Math.min(2.6, Math.max(0.35, cameraRef.current.targetZoom * factor));
+    const nextZoom = Math.min(2.6, Math.max(0.32, cameraRef.current.targetZoom * factor));
     cameraRef.current.targetZoom = nextZoom;
   };
 
@@ -550,8 +626,11 @@ export default function GalaxyCanvas({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         onPointerLeave={() => {
-          dragRef.current.active = false;
+          if (pointersRef.current.size === 0) {
+            dragRef.current.active = false;
+          }
           hoveredIdRef.current = null;
           setTooltip(null);
         }}
