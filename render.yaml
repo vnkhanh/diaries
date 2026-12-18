@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: cosmic-diary-api
+    runtime: go
+    plan: free
+    rootDir: backend
+    buildCommand: go build -o server ./cmd/server
+    startCommand: ./server
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGIN
+        value: https://*.vercel.app
+      - key: DIARY_PASSWORD
+        value: vitingtu
+      - key: AUTH_SECRET
+        generateValue: true

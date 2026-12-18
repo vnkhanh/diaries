@@ -1,0 +1,8 @@
+.env
+backend/.env
+frontend/node_modules/
+frontend/dist/
+*.exe
+.neon
+node_modules/
+.env.local
